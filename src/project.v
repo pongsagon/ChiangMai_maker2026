@@ -48,21 +48,60 @@ module tt_um_vga_example(
     .vpos(pix_y)
   );
   
-  wire [9:0] moving_x = pix_x + counter;
+  reg [9:0] left;
+  reg [9:0] top;
+  reg [8:0] top2;
+  reg [9:0] size;
+  reg [5:0] color;
 
-  assign R = video_active ? {moving_x[5], pix_y[2]} : 2'b00;
-  assign G = video_active ? {moving_x[6], pix_y[2]} : 2'b00;
-  assign B = video_active ? {moving_x[7], pix_y[5]} : 2'b00;
-  
-  always @(posedge vsync, negedge rst_n) begin
+  wire object_1 = (pix_x > left) & (pix_x < left+size) & (pix_y > top) & (pix_y < top+size);
+  wire object_2 = (pix_x > 50) & (pix_x < 100) & (pix_y > top2) & (pix_y < top2+50);
+  wire hit = object_1 & object_2;
+
+  always @(*) begin
+    if (hit) color = 6'b110000;
+		else if (object_1) color = 6'b001100;
+    else if (object_2) color = 6'b000011;
+		else color = 6'b000000;
+  end
+
+  reg [17:0] prescaler;	// to slow down input
+  // game state
+	parameter NEW_GAME=2'b00, PLAY=2'b01;
+	reg [1:0] state;
+  always @(posedge clk) begin
     if (~rst_n) begin
-      counter <= 0;
+      state <= NEW_GAME;
     end else begin
-      counter <= counter + 1;
+        case (state)
+          NEW_GAME: begin
+              left <= 120;
+              top <= 240;
+              top2 <= 0;
+              size <= 100;
+              state <= PLAY;
+          end
+          PLAY: begin
+              prescaler <= prescaler + 1;
+              if (prescaler == 0) begin
+                  top2 <= top2 + 1;
+                  if (ui_in[0]) begin		// will loop back to 0, wrap left/right
+                    left <= left - 1;
+                  end
+                  if (ui_in[1]) begin
+                    left <= left + 1;
+                  end
+              end
+              if (hit) state <= NEW_GAME;
+          end
+        endcase
     end
   end
 
-  // Suppress unused signals warning
-  wire _unused_ok_ = &{moving_x, pix_y};
+  assign R = (video_active) ? color[5:4]:0;
+  assign G = (video_active) ? color[3:2]:0;
+  assign B = (video_active) ? color[1:0]:0;
 
 endmodule
+
+
