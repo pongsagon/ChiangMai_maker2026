@@ -54,8 +54,9 @@ module tt_um_vga_example(
   reg [9:0] size;
   reg [5:0] color;
 
-  wire object_1 = (pix_x > left) & (pix_x < left+size) & (pix_y > top) & (pix_y < top+size);
-  wire object_2 = (pix_x > 50) & (pix_x < 100) & (pix_y > top2) & (pix_y < top2+50);
+    wire object_1 = (pix_x > left) & (pix_x < left+size) & (pix_y > top) & (pix_y < top+size);
+  //wire object_2 = (pix_x > 50) & (pix_x < 100) & (pix_y > top2) & (pix_y < top2+50);
+  wire object_2 = ((pix_x - 100)*(pix_x-100) + (pix_y - top2)*(pix_y - top2)) < 2000;
   wire hit = object_1 & object_2;
 
   always @(*) begin
